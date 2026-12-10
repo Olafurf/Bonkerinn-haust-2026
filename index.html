@@ -108,6 +108,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .gh .podium .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--cds-font-weight-medium)}
 .gh .podium li:first-child .pn{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-heading)}
 .gh .podium .pp{font-family:var(--font-anthropic-serif);font-variant-numeric:tabular-nums;color:var(--gh-green-2);font-size:var(--cds-font-size-heading)}
+.gh .podium .pu{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-variant-numeric:tabular-nums}
 .gh .lbl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);text-transform:uppercase;letter-spacing:.08em}
 .gh .big{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs);line-height:1.2}
 .gh .sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-xs)}
@@ -230,15 +231,13 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
     </div>
     <div class="tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"></path></svg>
-      <div class="lbl">Besti hringur</div>
-      <div class="big"><span data-draw="best" data-source="lykiltolur" data-field="besti_hringur">—</span> punktar</div>
-      <div class="sub" data-draw="bestname" data-source="lykiltolur" data-field="besti_nafn">—</div>
+      <div class="lbl">Bestu hringir</div>
+      <ol class="podium" data-draw="topbest" data-source="topp_hringir"></ol>
     </div>
     <div class="tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11c3-1 5-4 9-4 3 0 4 2 6 2l3-2-1 4c-1 3-4 6-9 6H7l-3 3v-4c-1-1-1-3-1-5z"></path><circle cx="16.5" cy="9.5" r=".6" fill="currentColor"></circle></svg>
       <div class="lbl">Flestir fuglar</div>
-      <div class="big" data-draw="birdies" data-source="lykiltolur" data-field="flestir_fuglar">—</div>
-      <div class="sub" data-draw="birdname" data-source="lykiltolur" data-field="fuglar_nafn">—</div>
+      <ol class="podium" data-draw="topbird" data-source="topp_fuglar"></ol>
     </div>
   </div>
 
@@ -631,10 +630,51 @@ dash.draw('top3', (ol) => {
 textDraw('nr', 'lykiltolur', 'umferdir');
 textDraw('nr2', 'lykiltolur', 'umferdir');
 textDraw('sidvollur', 'lykiltolur', 'sidasti_vollur');
-textDraw('best', 'lykiltolur', 'besti_hringur');
-textDraw('bestname', 'lykiltolur', 'besti_nafn');
-textDraw('birdies', 'lykiltolur', 'flestir_fuglar');
-textDraw('birdname', 'lykiltolur', 'fuglar_nafn');
+dash.calc('topp_hringir', {
+  inputs: ['hringir_p'],
+  title: 'Bestu hringir',
+  description: 'Bestu einstöku hringir tímabilsins hjá meðlimum, eftir punktum; jafnir punktar ráðast af nettóskori, annars deila menn sæti og allir í 3. sæti eru sýndir.',
+  fn: (hringir_p) => {
+    const rs = hringir_p.filter((r) => !r.gestur).sort((a, b) => b.punktar - a.punktar || a.netto - b.netto);
+    let prev = null;
+    return rs.map((r, i) => {
+      const saeti = prev && prev.r.punktar === r.punktar && prev.r.netto === r.netto ? prev.saeti : i + 1;
+      prev = {r, saeti};
+      return {saeti, leikmadur: r.leikmadur, umferd: r.umferd, punktar: r.punktar};
+    }).filter((r) => r.saeti <= 3);
+  }
+});
+
+dash.calc('topp_fuglar', {
+  inputs: ['hringir_p'],
+  title: 'Flestir fuglar',
+  description: 'Meðlimir með flesta brúttó fugla á tímabilinu; jafnir deila sæti, allir sem ná 3. sæti eru sýndir.',
+  fn: (hringir_p) => {
+    const f = new Map();
+    for (const r of hringir_p) if (!r.gestur) f.set(r.leikmadur, (f.get(r.leikmadur) || 0) + r.fuglar);
+    const rows = [...f].map(([leikmadur, fuglar]) => ({leikmadur, fuglar})).sort((a, b) => b.fuglar - a.fuglar);
+    let prev = null;
+    rows.forEach((r, i) => { r.saeti = prev && prev.fuglar === r.fuglar ? prev.saeti : i + 1; prev = r; });
+    return rows.filter((r) => r.saeti <= 3);
+  }
+});
+
+const podiumDraw = (name, id, val, sub) => dash.draw(name, (ol) => {
+  ol.replaceChildren();
+  const g = dash.data(id);
+  if (g.status !== 'ok') return;
+  for (const r of g.data) {
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.className = 'pn'; n.textContent = r.leikmadur;
+    li.append(ghTrophy(r.saeti), n);
+    if (sub) { const u = document.createElement('span'); u.className = 'pu'; u.textContent = sub(r); li.append(u); }
+    const p = document.createElement('span'); p.className = 'pp'; p.textContent = r[val];
+    li.append(p);
+    ol.append(li);
+  }
+});
+podiumDraw('topbest', 'topp_hringir', 'punktar', (r) => 'U' + r.umferd);
+podiumDraw('topbird', 'topp_fuglar', 'fuglar');
 
 dash.draw('dots', (el) => {
   const g = dash.data('lykiltolur');
