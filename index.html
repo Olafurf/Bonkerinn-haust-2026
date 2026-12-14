@@ -939,7 +939,7 @@ const tableDraw = (name, id, cols, opt = {}) => dash.draw(name, (tb) => {
       if (cls) td.className = cls;
       if (c.f === 'saeti' && v >= 1 && v <= 3) td.replaceChildren(ghTrophy(v));
       if (c.f === 'deild' && GH_LOGO[v]) { const im = new Image(); im.src = GH_LOGO[v]; im.alt = ''; im.className = 'zlogo z-' + v; const s = document.createElement('span'); s.className = 'sr'; s.textContent = v; td.replaceChildren(im, s); td.title = v; }
-      if (c.u && v != null && GH_LOGO[r['z' + c.u]]) { const z = r['z' + c.u]; const im = new Image(); im.src = z === 'LIV' ? GH_LIV_SM : GH_LOGO[z]; im.alt = ''; im.className = 'rlogo z-' + z; td.prepend(im); td.title = z; }
+      if (c.u && v != null && GH_LOGO[r['z' + c.u]]) { const z = r['z' + c.u]; const im = new Image(); im.src = GH_LOGO[z]; im.alt = ''; im.className = 'rlogo z-' + z; td.prepend(im); td.title = z; }
       tr.append(td);
     }
     tb.append(tr);
