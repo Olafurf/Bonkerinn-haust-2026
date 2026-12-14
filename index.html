@@ -154,6 +154,12 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .gh td.dim{color:var(--color-fg-muted)}
 .gh td.tot{font-family:var(--font-anthropic-serif);font-size:var(--cds-font-size-heading);color:var(--gh-green-2)}
 .gh td.rank{width:2.4rem}
+.gh td.zone{width:1%;padding-left:4px;padding-right:4px}
+.gh .zlogo{height:20px;width:auto;display:block;margin:0 auto;border-radius:3px}
+.gh .zlogo.z-LIV{height:11px;border-radius:0}
+.gh .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gh tr.zstart td{border-top:2px solid var(--color-fg-muted)}
+@media (prefers-color-scheme:dark){.gh .zlogo.z-LIV{background:#f2f2ee;padding:2px 3px;border-radius:2px}}
 .gh .tro{position:relative;display:inline-flex;width:26px;height:28px;vertical-align:middle}
 .gh .tro svg,.gh .tile.gold .tro svg{width:100%;height:100%;display:block;overflow:visible;margin:0;color:inherit}
 .gh .tro .cup{fill:currentColor}
@@ -284,13 +290,14 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
         <span>Smelltu á skor til að sjá holu fyrir holu, og aftur til að loka</span>
       </div>
       <div class="legend" data-view-note="motarod">
+        <span><b>Deildir:</b> efstu 4 í Meistaradeild, 5.–8. sæti í LIV, neðstu 4 í Sambandsdeild</span>
         <span><i style="background:var(--gh-holl1);border-bottom:3px solid var(--gh-holl1-edge)"></i>4 hæstu skor umferðar: spila saman í næsta holli</span>
         <span><i style="background:var(--gh-holl2);border-bottom:3px solid var(--gh-holl2-edge)"></i>Skor í 5.–8. sæti umferðar: næsta holl á eftir</span>
       </div>
       <div class="scroll">
         <table data-source="stada" data-row-key="timabil,leikmadur">
           <thead><tr>
-            <th data-field="saeti">#</th><th class="l" data-field="leikmadur">Leikmaður</th><th data-field="samtals">Stig</th><th data-field="spilad">Spilað</th>
+            <th data-field="saeti">#</th><th data-field="deild"><span class="sr">Deild</span></th><th class="l" data-field="leikmadur">Leikmaður</th><th data-field="samtals">Stig</th><th data-field="spilad">Spilað</th>
             <th data-field="u1">U1<span class="vl" data-draw="v1" data-source="vellir">—</span></th>
             <th data-field="u2">U2<span class="vl" data-draw="v2" data-source="vellir">—</span></th>
             <th data-field="u3">U3<span class="vl" data-draw="v3" data-source="vellir">—</span></th>
@@ -496,6 +503,14 @@ dash.calc('stada', {
         r.saeti = p && tot(p, r) === 0 ? p.saeti : pos[r.gestur];
         prev[r.gestur] = r;
       });
+      const nm = rows.filter((r) => !r.gestur).length;
+      let prevZ = null;
+      for (const r of rows) {
+        if (r.gestur) continue;
+        r.deild = r.saeti <= 4 ? 'Meistaradeild' : r.saeti <= 8 ? 'LIV' : r.saeti > nm - 4 ? 'Sambandsdeild' : '';
+        r.zstart = prevZ !== null && r.deild !== prevZ;
+        prevZ = r.deild;
+      }
       out.push(...rows);
     }
     return out;
@@ -901,6 +916,7 @@ dash.draw('rsel', (sel) => {
 });
 
 // Tables
+const GH_LOGO = {Meistaradeild: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAAgBAMAAAC8xgahAAAAMFBMVEUiRuxyifPX3fuIm/VYcvC7xvkDDecCK+kONesAGueot/eXqPY3V+73+P5KZ+/Q1/vEaegGAAAAEHRSTlP/////////////////////zSGylAAAAktJREFUeNqtk11Ik2EUx//Ps41Nt+E7I4eW+jixj1k5KNJAhb5Qp84NB0HCWIIXVuikcjcFkqRgBpaBdCdBUBfZwrooutAsEkRT+1AJ8u3DxljUuyxtvPk+XaUbrEDoXJ3Dj8P5+J9D/PiXUawDW2CJx+rYIFpZkHWn7y/ZgrayZt9g3eFYrCpedSPFptKOlaDDDCkR9rcZXOUFmz6WbB9NVPuo67zeT8a78wttCWqTmuvz83ziQvEtW6LW+EJuoD73xWz/LiHhYNx6MM//dOZT0VpnIH4IEkmJcMIJioIi8gzP4+YmEohEQMDZjAjLm3kGgDIKxgAK7i6UfScEvVMTiLzS3PQtOzV7nHrnRbRfAyjR6hqU5jla4f3Rm96ZfeUQSZ1qTvqyPKY2vGOgnHQ0qJQFNGmYO4ql2tSlwO1qve60zAdaRVAselPwuo0/uDHdk9M5ef9eJmxCGc7ZlFA1QElSdij5rPy50FPk3l0OVZoYaBfuyiWz6kdZDGq+0ln1UrUxLfzLZ8ow2uw+xVGfNrWz5IN5lIqg4JmbIx7HUkvTmXCPKyhCPtb4LFsuHVk4tQEg/rUNKADYe4WJTKQKQJXVnXdPkuEDPYZ+DG7TmDMCT/ZfboSyJknXdEq44rF9OOPq8e9bkr8F7fDGSaJg3DrwcISMnYwm/xTnrHXxglLJaMkZ2gtUOjHBjBYWj5UW2dOK9tBWvW4xXcz32OJu7VKZ9i26qlz22h1Cg9pxBL3mP3oDgAmcQBLAQ2Yp2tci4Cti8X/5sfXi3z0nyOhaA7z3AAAAAElFTkSuQmCC', LIV: 'data:image/png;base64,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', Sambandsdeild: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADoAAAAgBAMAAACx2HbmAAAAMFBMVEWGhoYAAAD6+volJSU2NjZmZmYWFhZ2dnbo6OhXV1fX19dISEjHx8eXl5empqa3t7cEy5EVAAAAEHRSTlP/////////////////////zSGylAAAAgJJREFUeNpjFGTAA5gYyJdl5kRS2brzIKfMDeyyzKd3h27wDDz1AqvJJy+/ur1RM24+Vnt1azasZuBafs30MUKWBc6S3ncr0lPmCtODAIQsI9y/HCdYDOJWfMvTyMJm8g9efqVZWz9b/cHuX809S0Lcdu3Vwy77S8Fsw+/gXw4M2OxlYFB4wMDAwPwXRa+FAoOJAnNAMIOxKJMRs/FfBuMgBeYArgYGZlMGpv83v/y/++Vfgp/Ovafv3+jdm6p+L+rzP4Hl01X7HjMwr3q+xZi9/caC679PrObkLtPq2r12GfdPntliKqwP3jGFHVA6tiBBoNmAaaYcx9QJ53/ynWEoS9LZe3U/9wEGpiyG4F8MDHbbtzFYfPrRxqC/7FIMo/OKxwLMymK7GZgO3NA+cGPaLJNf/7hOsHkUKEhz/FK40/DNJE6iYTEDMwN7dCcz2xprZeEk9uqvq17/T/bX1ZzsWP500d73xxgFWX8zsP7GSBUQISaG3wwMMMkABgYFKPM3ckhGLmDaPpXFmSE9WmMD59LtUztQ4vfHA54/s1m7uNZKyRz4wfFn9lWUdKUvesj2dy6TeoXoATV5zj+/z6HGkQKD7AEvh1cHHhcwrGLw/YCacn7JmB25rOvv8/JmdPUFvY8LBFD0blbc+PHqitnOG9Ps5gsxfryKJX6pm4/wywIA/Gi3bh29WDkAAAAASUVORK5CYII='};
 const enc = (...p) => p.map((x) => encodeURIComponent(x)).join(',');
 const fmtNum = (v) => v == null ? '' : (+v).toLocaleString('is', {maximumFractionDigits: 1});
 const tableDraw = (name, id, cols, opt = {}) => dash.draw(name, (tb) => {
@@ -911,6 +927,7 @@ const tableDraw = (name, id, cols, opt = {}) => dash.draw(name, (tb) => {
   for (const r of g.data.filter((x) => inSeason(x) && (window.ghView === 'gestir') === !!x.gestur && (!opt.filter || opt.filter(x)))) {
     const tr = document.createElement('tr');
     if (opt.key) tr.dataset.key = opt.key(r);
+    if (opt.rowCls) { const rc = opt.rowCls(r); if (rc) tr.className = rc; }
     for (const c of cols) {
       if (c.u && c.u > all) continue;
       const td = document.createElement('td');
@@ -919,6 +936,7 @@ const tableDraw = (name, id, cols, opt = {}) => dash.draw(name, (tb) => {
       const cls = typeof c.cls === 'function' ? c.cls(r) : c.cls;
       if (cls) td.className = cls;
       if (c.f === 'saeti' && v >= 1 && v <= 3) td.replaceChildren(ghTrophy(v));
+      if (c.f === 'deild' && GH_LOGO[v]) { const im = new Image(); im.src = GH_LOGO[v]; im.alt = ''; im.className = 'zlogo z-' + v; const s = document.createElement('span'); s.className = 'sr'; s.textContent = v; td.replaceChildren(im, s); td.title = v; }
       tr.append(td);
     }
     tb.append(tr);
@@ -927,9 +945,9 @@ const tableDraw = (name, id, cols, opt = {}) => dash.draw(name, (tb) => {
 
 const uCol = (u) => ({f: 'u' + u, u, cls: (r) => r['u' + u] == null ? 'rd none' : (String(r.telja).split(',').includes(String(u)) ? 'rd cnt' : 'rd drop') + (r['r' + u] <= 4 ? ' h1' : r['r' + u] <= 8 ? ' h2' : '') + (r['s' + u] ? ' star' : '')});
 tableDraw('stada', 'stada', [
-  {f: 'saeti', cls: (r) => 'rank' + (r.saeti <= 3 ? ' m' + r.saeti : '')}, {f: 'leikmadur', cls: 'l name'}, {f: 'samtals', cls: 'tot'}, {f: 'spilad', cls: 'dim'},
+  {f: 'saeti', cls: (r) => 'rank' + (r.saeti <= 3 ? ' m' + r.saeti : '')}, {f: 'deild', cls: 'zone'}, {f: 'leikmadur', cls: 'l name'}, {f: 'samtals', cls: 'tot'}, {f: 'spilad', cls: 'dim'},
   uCol(1), uCol(2), uCol(3), uCol(4), uCol(5), uCol(6), uCol(7), uCol(8), uCol(9), uCol(10)
-], {key: (r) => enc(r.timabil, r.leikmadur)});
+], {key: (r) => enc(r.timabil, r.leikmadur), rowCls: (r) => r.zstart ? 'zstart' : ''});
 tableDraw('umferd', 'umferd_sidast', [
   {f: 'saeti', cls: (r) => 'rank' + (r.saeti <= 3 ? ' m' + r.saeti : '')}, {f: 'leikmadur', cls: 'l name'}, {f: 'forgjof', fmt: (v) => v < 0 ? '+' + (-v) : String(v)}, {f: 'hogg'}, {f: 'netto', cls: 'dim'}, {f: 's9', cls: 'dim'}, {f: 'punktar', cls: (r) => 'tot' + (r.stjarna ? ' star' : '')}
 ], {filter: (r) => r.umferd === ghRoundNow(), key: (r) => enc(r.timabil, r.umferd, r.leikmadur)});
@@ -1002,7 +1020,7 @@ for (const tb of document.querySelectorAll('.gh [data-draw="stada"]')) {
     ghHide();
     td.classList.add('on');
     const nm = td.parentElement.querySelector('td.name');
-    window.ghHover = {td, leikmadur: nm ? nm.textContent : '', umferd: td.cellIndex - 3, timabil: ghS()};
+    window.ghHover = {td, leikmadur: nm ? nm.textContent : '', umferd: td.cellIndex - 4, timabil: ghS()};
     dash.draw('sctip');
   });
 }
