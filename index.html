@@ -963,7 +963,10 @@ const GH_LOGO = {Meistaradeild: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
 const ghFri = (u) => {
   const t = dash.data('timabil');
   const c = t.status === 'ok' ? t.data.find((s) => s.timabil === ghS()) : null;
-  return (c && c.fri && c.fri[u + 1]) || [];
+  let f = c && c.fri;
+  if (typeof f === 'string') { try { f = JSON.parse(f); } catch { f = null; } }
+  const v = f && f[u + 1];
+  return Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : [];
 };
 const ghNextZ = (rows, u) => {
   const fri = new Set(ghFri(u));
