@@ -198,6 +198,13 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 .gh td.star::after{content:'*';color:var(--gh-gold);font-weight:700;margin-left:1px}
 .gh .sctip .star-note{font-size:var(--cds-font-size-caption);color:var(--cds-text-secondary);margin-bottom:var(--cds-gap-xs);max-width:28rem;white-space:normal}
 .gh td.rd.drop{color:var(--color-fg-muted);text-decoration:line-through}
+/* Frozen #, name and points columns when the standings table scrolls sideways */
+.gh table.frz th:nth-child(-n+3),.gh table.frz td:nth-child(-n+3){position:sticky;z-index:1;background:var(--color-panel)}
+.gh table.frz th:nth-child(1),.gh table.frz td:nth-child(1){left:0}
+.gh table.frz th:nth-child(2),.gh table.frz td:nth-child(2){left:var(--frz2,2.4rem)}
+.gh table.frz th:nth-child(3),.gh table.frz td:nth-child(3){left:var(--frz3,12rem);box-shadow:inset -1px 0 0 var(--color-border-line)}
+.gh .scroll.shifted table.frz th:nth-child(3),.gh .scroll.shifted table.frz td:nth-child(3){box-shadow:inset -1px 0 0 var(--color-border-line),6px 0 8px -4px rgba(0,0,0,.35)}
+.gh table.frz tbody tr:hover td:nth-child(-n+3){background:color-mix(in srgb,var(--gh-green-2) 6%,var(--color-panel))}
 .gh td.sc{font-weight:var(--cds-font-weight-medium)}
 .gh td.sc.eagle{color:var(--gh-eagle)}
 .gh td.sc.bird{color:var(--gh-bird)}
@@ -334,7 +341,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
         <span><b>Deildir í hverri umferð:</b> 4 hæstu skor fara í Meistaradeild og spila saman í næsta holli, 5.–8. sæti í LIV og hollið á eftir, allir aðrir í Sambandsdeild, líka þeir sem skila ekki skori. Kort sem berst eftir fimmtudagskvöld umferðarinnar telur í mótaröðinni en sá leikmaður spilaði ekki með hópnum og fer í Sambandsdeild í næstu umferð, óháð punktum. Línurnar í töflunni sýna sömu skiptingu í heildarstöðunni.</span>
       </div>
       <div class="scroll">
-        <table data-source="stada" data-row-key="timabil,leikmadur">
+        <table class="frz" data-source="stada" data-row-key="timabil,leikmadur">
           <thead><tr>
             <th data-field="saeti">#</th><th class="l" data-field="leikmadur">Leikmaður</th><th data-field="samtals">Stig</th><th data-field="spilad">Spilað</th>
             <th data-field="u1">U1<span class="vl" data-draw="v1" data-source="vellir">—</span></th>
@@ -1049,13 +1056,23 @@ const tableDraw = (name, id, cols, opt = {}) => dash.draw(name, (tb) => {
     }
     tb.append(tr);
   }
+  if (opt.freeze) requestAnimationFrame(() => ghFreeze(tb.closest('table')));
 });
+// Measure the first two columns so the sticky name and points columns sit right next to them
+const ghFreeze = (t) => {
+  const r = t && t.tBodies[0] && t.tBodies[0].rows[0];
+  if (!r || !r.cells[0].offsetWidth) return;
+  const a = r.cells[0].offsetWidth, b = r.cells[1].offsetWidth;
+  t.style.setProperty('--frz2', a + 'px'); t.style.setProperty('--frz3', (a + b) + 'px');
+  const sc = t.closest('.scroll');
+  if (sc && !sc.dataset.frz) { sc.dataset.frz = 1; const f = () => sc.classList.toggle('shifted', sc.scrollLeft > 2); sc.addEventListener('scroll', f, {passive: true}); f(); }
+};
 
 const uCol = (u) => ({f: 'u' + u, u, cls: (r) => r['u' + u] == null ? 'rd none' : (String(r.telja).split(',').includes(String(u)) ? 'rd cnt' : 'rd drop') + (r['s' + u] ? ' star' : '')});
 tableDraw('stada', 'stada', [
   {f: 'saeti', cls: (r) => 'rank' + (r.saeti <= 3 ? ' m' + r.saeti : '')}, {f: 'leikmadur', cls: 'l name'}, {f: 'samtals', cls: 'tot'}, {f: 'spilad', cls: 'dim'},
   uCol(1), uCol(2), uCol(3), uCol(4), uCol(5), uCol(6), uCol(7), uCol(8), uCol(9), uCol(10), uCol(11), uCol(12), uCol(13), uCol(14), uCol(15), uCol(16)
-], {key: (r) => enc(r.timabil, r.leikmadur), rowCls: (r) => r.zstart ? 'zstart' : ''});
+], {key: (r) => enc(r.timabil, r.leikmadur), rowCls: (r) => r.zstart ? 'zstart' : '', freeze: true});
 tableDraw('umferd', 'umferd_sidast', [
   {f: 'saeti', cls: (r) => 'rank' + (r.saeti <= 3 ? ' m' + r.saeti : '')}, {f: 'leikmadur', cls: 'l name'}, {f: 'forgjof', fmt: (v) => v < 0 ? '+' + (-v) : String(v)}, {f: 'hogg'}, {f: 'netto', cls: 'dim'}, {f: 's9', cls: 'dim'}, {f: 'punktar', cls: (r) => 'tot' + (r.stjarna ? ' star' : '')}
 ], {filter: (r) => r.umferd === ghRoundNow(), key: (r) => enc(r.timabil, r.umferd, r.leikmadur)});
